@@ -1,0 +1,39 @@
+body {
+    background-color: #f5f7fb;
+}
+
+h1 {
+    font-weight: 700;
+}
+
+.card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+}
+
+.edge-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.edge-name {
+    text-transform: capitalize;
+    font-weight: 500;
+}
+
+.result-item {
+    margin-bottom: 8px;
+}
+
+.hit {
+    color: green;
+    font-weight: bold;
+}
+
+.miss {
+    color: red;
+    font-weight: bold;
+}   
