@@ -168,8 +168,10 @@ function addHistory(data) {
     const row = document.createElement("tr");
 
     row.innerHTML = `
-        <td>${data.edge}</td>
+        <td>${data.user_location.replaceAll("_", " ")}</td>
+        <td>${data.content}</td>
         <td>${data.cache_hit ? "HIT" : "MISS"}</td>
+        <td>${data.edge}</td>
         <td>${data.simulated_latency_ms.toFixed(2)} ms</td>
         <td>${data.response_time_ms.toFixed(2)} ms</td>
     `;

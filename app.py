@@ -71,6 +71,7 @@ def simulate_request():
             LOCATIONS[location],
             content_id
         )
+        result["user_location"] = location
 
         return jsonify(result)
 
