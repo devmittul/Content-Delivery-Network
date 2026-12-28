@@ -3,7 +3,7 @@ from cdn.origin_server import OriginServer
 from cdn.edge_server import EdgeServer
 from cdn.router import Router
 from cdn.simulator import RequestSimulator
-from cdn.geo_utils import LOCATIONS
+from cdn.geo_utils import LOCATIONS, calculate_distance
 from flask import Flask, request, jsonify, render_template
 
 
@@ -85,6 +85,39 @@ def simulate_request():
 @app.route("/api/edges", methods=["GET"])
 def get_edges():
     return jsonify(router.health)
+
+
+@app.route("/api/edge-distances", methods=["GET"])
+def get_edge_distances():
+    location = request.args.get("location")
+
+    if location not in LOCATIONS:
+        return jsonify({"error": "Invalid location"}), 400
+
+    user_location = LOCATIONS[location]
+    selected_edge = router.route(user_location)
+
+    return jsonify({
+        "selected_edge": selected_edge.name if selected_edge else None,
+        "edges": [
+            {
+                "name": name,
+                "healthy": router.health[name],
+                "request_distance_km": round(
+                    calculate_distance(user_location, edge_location),
+                    2
+                ),
+                "origin_distance_km": round(
+                    calculate_distance(
+                        edge_location,
+                        simulator.origin_location
+                    ),
+                    2
+                )
+            }
+            for name, edge_location in router.locations.items()
+        ]
+    })
 
 
 @app.route("/api/edges/<edge_name>", methods=["PATCH"])

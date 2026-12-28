@@ -6,6 +6,8 @@ const totalRequests = document.getElementById("totalRequests");
 const cacheHits = document.getElementById("cacheHits");
 const cacheMisses = document.getElementById("cacheMisses");
 const hitRatio = document.getElementById("hitRatio");
+const requestLocation = document.getElementById("location");
+let requestedEdge = null;
 
 
 
@@ -16,8 +18,10 @@ requestForm.addEventListener("submit", async (event) => {
 
     event.preventDefault();
 
-    const location = document.getElementById("location").value;
+    const location = requestLocation.value;
     const contentId = document.getElementById("content").value;
+    requestedEdge = null;
+    loadEdgeDistances();
 
     try {
         const response = await fetch("/api/request", {
@@ -38,12 +42,15 @@ requestForm.addEventListener("submit", async (event) => {
             return;
         }
 
+        requestedEdge = data.edge;
         displayResult(data);
         addHistory(data);
         loadMetrics();
+        loadEdgeDistances();
 
     } catch (error) {
         result.textContent = "Unable to connect to the server.";
+        loadEdgeDistances();
     }
 
 });
@@ -140,6 +147,64 @@ async function loadEdges() {
 }
 
 
+async function loadEdgeDistances() {
+
+    const container = document.getElementById("edgeDistances");
+
+    try {
+        const response = await fetch(
+            `/api/edge-distances?location=${encodeURIComponent(requestLocation.value)}`
+        );
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to load edge distances.");
+        }
+
+        container.innerHTML = "";
+
+        for (const edge of data.edges) {
+            const row = document.createElement("div");
+            const isRequestedEdge = edge.name === requestedEdge;
+            row.className = `distance-row${isRequestedEdge ? " selected" : ""}`;
+
+            const details = document.createElement("div");
+            const name = document.createElement("strong");
+            name.textContent = edge.name.replaceAll("_", " ");
+            details.append(name);
+
+            if (isRequestedEdge) {
+                const badge = document.createElement("span");
+                badge.className = "selected-badge";
+                badge.textContent = "Served this request";
+                details.append(badge);
+            } else if (!edge.healthy) {
+                const status = document.createElement("span");
+                status.className = "edge-offline";
+                status.textContent = "Offline";
+                details.append(status);
+            }
+
+            const requestDistance = document.createElement("span");
+            requestDistance.textContent =
+                `Request to edge: ${edge.request_distance_km.toFixed(2)} km`;
+
+            const originDistance = document.createElement("span");
+            originDistance.textContent =
+                `Edge to origin server: ${edge.origin_distance_km.toFixed(2)} km`;
+
+            row.append(details, requestDistance, originDistance);
+            container.append(row);
+        }
+
+        if (!data.edges.some((edge) => edge.healthy)) {
+            container.prepend(document.createTextNode("No healthy edge servers are available."));
+        }
+    } catch (error) {
+        container.textContent = error.message;
+    }
+
+}
 
 
 
@@ -156,6 +221,7 @@ async function toggleEdge(name, currentStatus) {
     });
 
     loadEdges();
+    loadEdgeDistances();
 
 }
 
@@ -211,6 +277,7 @@ document
 
             await loadMetrics();
             await loadEdges();
+            await loadEdgeDistances();
 
         } catch (error) {
 
@@ -227,3 +294,8 @@ document
 
 loadMetrics();
 loadEdges();
+loadEdgeDistances();
+requestLocation.addEventListener("change", () => {
+    requestedEdge = null;
+    loadEdgeDistances();
+});

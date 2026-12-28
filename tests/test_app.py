@@ -41,3 +41,44 @@ def test_request_includes_location_and_selected_edge(
     assert response.status_code == 200
     assert response.json["user_location"] == location
     assert response.json["edge"] == "delhi"
+
+
+def test_edge_distances_include_all_edges_and_nearest_healthy_edge():
+    response = app_module.app.test_client().get(
+        "/api/edge-distances?location=jaipur"
+    )
+
+    assert response.status_code == 200
+    assert response.json["selected_edge"] == "delhi"
+    distances = {
+        edge["name"]: edge
+        for edge in response.json["edges"]
+    }
+    assert set(distances) == {"delhi", "mumbai", "singapore", "london"}
+    assert distances["delhi"]["request_distance_km"] == pytest.approx(
+        235.29, abs=0.01
+    )
+    assert distances["delhi"]["origin_distance_km"] == pytest.approx(
+        235.29, abs=0.01
+    )
+    assert all(edge["healthy"] for edge in distances.values())
+
+
+def test_edge_distances_select_nearest_healthy_edge(monkeypatch):
+    monkeypatch.setitem(app_module.router.health, "delhi", False)
+
+    response = app_module.app.test_client().get(
+        "/api/edge-distances?location=jaipur"
+    )
+
+    assert response.status_code == 200
+    assert response.json["selected_edge"] == "mumbai"
+
+
+def test_edge_distances_reject_invalid_location():
+    response = app_module.app.test_client().get(
+        "/api/edge-distances?location=unknown"
+    )
+
+    assert response.status_code == 400
+    assert response.json["error"] == "Invalid location"
